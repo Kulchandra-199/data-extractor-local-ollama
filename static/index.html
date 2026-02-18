@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATS Knowledge Graph Chat</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .chat-section, .info-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .chat-container {
+            height: 400px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            background-color: #fafafa;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            max-width: 80%;
+        }
+        
+        .user-message {
+            background-color: #007bff;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+        
+        .bot-message {
+            background-color: #e9ecef;
+            color: #333;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        button:hover {
+            background-color: #0056b3;
+        }
+        
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .examples {
+            margin-top: 20px;
+        }
+        
+        .example-query {
+            background-color: #f8f9fa;
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            border: 1px solid #dee2e6;
+            transition: background-color 0.2s;
+        }
+        
+        .example-query:hover {
+            background-color: #e9ecef;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-card {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border-left: 4px solid #007bff;
+        }
+        
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+        }
+        
+        .stat-label {
+            color: #6c757d;
+            font-size: 14px;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        .error {
+            color: #dc3545;
+            background-color: #f8d7da;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .success {
+            color: #155724;
+            background-color: #d4edda;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>ATS Knowledge Graph Chat</h1>
+        <p>Ask questions about candidates, jobs, companies, and applications</p>
+    </div>
+    
+    <div class="container">
+        <div class="chat-section">
+            <h2>Chat with Knowledge Graph</h2>
+            <div class="chat-container" id="chatContainer">
+                <div class="message bot-message">
+                    Hello! I'm your ATS assistant. I can help you find information about candidates, jobs, companies, and applications. What would you like to know?
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <input type="text" id="messageInput" placeholder="Type your question here..." onkeypress="handleKeyPress(event)">
+                <button onclick="sendMessage()" id="sendButton">Send</button>
+            </div>
+            
+            <div class="loading" id="loading">
+                Thinking...
+            </div>
+            
+            <div class="examples">
+                <h3>Try these examples:</h3>
+                <div class="example-query" onclick="useExample(this)">Find candidates with Python skills</div>
+                <div class="example-query" onclick="useExample(this)">What jobs are available at TechCorp?</div>
+                <div class="example-query" onclick="useExample(this)">Show me senior developers</div>
+                <div class="example-query" onclick="useExample(this)">What companies are hiring?</div>
+            </div>
+        </div>
+        
+        <div class="info-section">
+            <h2>System Information</h2>
+            
+            <div id="statusMessage"></div>
+            
+            <div class="stats" id="statsContainer">
+                <div class="stat-card">
+                    <div class="stat-number">-</div>
+                    <div class="stat-label">Users</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">-</div>
+                    <div class="stat-label">Companies</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">-</div>
+                    <div class="stat-label">Jobs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">-</div>
+                    <div class="stat-label">Candidates</div>
+                </div>
+            </div>
+            
+            <button onclick="initializeDatabase()" style="width: 100%; margin-top: 20px;">
+                Initialize Database with Dummy Data
+            </button>
+            
+            <div style="margin-top: 20px;">
+                <h3>About the System</h3>
+                <p>This ATS Knowledge Graph uses Neo4j to store relationships between:</p>
+                <ul>
+                    <li><strong>Users:</strong> HR professionals, recruiters, hiring managers</li>
+                    <li><strong>Companies:</strong> Organizations posting job openings</li>
+                    <li><strong>Jobs:</strong> Job postings with requirements</li>
+                    <li><strong>Candidates:</strong> Job applicants with skills</li>
+                    <li><strong>Skills:</strong> Technical and soft skills</li>
+                    <li><strong>Applications:</strong> Job applications and status</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function() {
+            checkHealth();
+            loadStats();
+        });
+        
+        function checkHealth() {
+            fetch(`${API_BASE}/health`)
+                .then(response => response.json())
+                .then(data => {
+                    const statusDiv = document.getElementById('statusMessage');
+                    if (data.status === 'healthy') {
+                        statusDiv.innerHTML = '<div class="success">✅ System is healthy and connected to Neo4j</div>';
+                    } else {
+                        statusDiv.innerHTML = '<div class="error">❌ System is not healthy: ' + data.database + '</div>';
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('statusMessage').innerHTML = 
+                        '<div class="error">❌ Cannot connect to server. Make sure the FastAPI server is running.</div>';
+                });
+        }
+        
+        function loadStats() {
+            fetch(`${API_BASE}/stats`)
+                .then(response => response.json())
+                .then(data => {
+                    document.querySelector('.stat-card:nth-child(1) .stat-number').textContent = data.total_users;
+                    document.querySelector('.stat-card:nth-child(2) .stat-number').textContent = data.total_companies;
+                    document.querySelector('.stat-card:nth-child(3) .stat-number').textContent = data.total_jobs;
+                    document.querySelector('.stat-card:nth-child(4) .stat-number').textContent = data.total_candidates;
+                })
+                .catch(error => {
+                    console.log('Could not load stats:', error);
+                });
+        }
+        
+        function initializeDatabase() {
+            const button = event.target;
+            button.disabled = true;
+            button.textContent = 'Initializing...';
+            
+            fetch(`${API_BASE}/init-db`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    button.textContent = 'Database Initialized!';
+                    button.style.backgroundColor = '#28a745';
+                    loadStats();
+                    addMessage('Database has been initialized with sample data!', 'bot');
+                })
+                .catch(error => {
+                    button.textContent = 'Failed to Initialize';
+                    button.style.backgroundColor = '#dc3545';
+                    console.error('Error initializing database:', error);
+                })
+                .finally(() => {
+                    setTimeout(() => {
+                        button.disabled = false;
+                        button.textContent = 'Initialize Database with Dummy Data';
+                        button.style.backgroundColor = '#007bff';
+                    }, 3000);
+                });
+        }
+        
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            addMessage(message, 'user');
+            input.value = '';
+            
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('sendButton').disabled = true;
+            
+            // Send to API
+            fetch(`${API_BASE}/chat`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ message: message })
+            })
+            .then(response => response.json())
+            .then(data => {
+                addMessage(data.answer, 'bot');
+                
+                // Show sources if available
+                if (data.sources && data.sources.length > 0) {
+                    const sourcesText = `Sources: ${data.sources.length} found (confidence: ${(data.confidence * 100).toFixed(1)}%)`;
+                    addMessage(sourcesText, 'bot');
+                }
+            })
+            .catch(error => {
+                addMessage('Sorry, I encountered an error while processing your request.', 'bot');
+                console.error('Error:', error);
+            })
+            .finally(() => {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('sendButton').disabled = false;
+            });
+        }
+        
+        function addMessage(text, sender) {
+            const container = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}-message`;
+            messageDiv.textContent = text;
+            container.appendChild(messageDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function useExample(element) {
+            document.getElementById('messageInput').value = element.textContent;
+            document.getElementById('messageInput').focus();
+        }
+        
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+    </script>
+</body>
+</html>

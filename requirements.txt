@@ -1,0 +1,8 @@
+neo4j
+fastapi
+uvicorn
+python-dotenv
+openai
+pydantic
+python-multipart
+numpy
